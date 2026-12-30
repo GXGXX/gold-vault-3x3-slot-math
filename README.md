@@ -1,6 +1,6 @@
 # 黄金金库 3×3 · 老虎机数值设计作品
 
-**简体中文** | [English](README.en.md)
+**简体中文** | [English](README.en.md)　[![CI](https://github.com/GXGXX/gold-vault-3x3-slot-math/actions/workflows/ci.yml/badge.svg)](https://github.com/GXGXX/gold-vault-3x3-slot-math/actions/workflows/ci.yml)
 
 一款 3×3「Coin Collect + Hold & Win」老虎机的完整数值方案：从规则、精确 PAR、手感设计，到可直接发牌的结果池和验收报告。
 

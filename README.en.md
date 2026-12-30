@@ -1,6 +1,6 @@
 # Gold Vault 3×3 · Slot Math Portfolio
 
-[简体中文](README.md) | **English**
+[简体中文](README.md) | **English**  [![CI](https://github.com/GXGXX/gold-vault-3x3-slot-math/actions/workflows/ci.yml/badge.svg)](https://github.com/GXGXX/gold-vault-3x3-slot-math/actions/workflows/ci.yml)
 
 A complete math package for a 3×3 Coin Collect + Hold & Win slot: rules, exact PAR, volatility tuning, a ready-to-deal result pool, and a test report.
 
