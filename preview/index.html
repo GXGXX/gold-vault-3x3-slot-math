@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黄金金库 3×3 — 手感模拟器与 Seed 回放台</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="head">
+      <div>
+        <h1>黄金金库 3×3 · 手感模拟器</h1>
+        <p class="sub">试玩、500 人压测、逐局回放。样本取自项目结果池，开奖逻辑与 Python 版逐位一致。B = 基础下注额。<a href="https://github.com/GXGXX/gold-vault-3x3-slot-math">项目说明与联系方式</a></p>
+      </div>
+      <div class="hash-pill" id="rulesHash">规则校验中…</div>
+    </header>
+
+    <section class="bar">
+      <label>押注模式
+        <select id="modeSel">
+          <option value="NORMAL">一般押注 (1×)</option>
+          <option value="ANTE">加强注 (1.5×)</option>
+          <option value="BUY_VAULT">购买免费 (75×)</option>
+          <option value="SUPER_BUY">超级购买 (150×)</option>
+        </select>
+      </label>
+      <label>权重档位 / 插值
+        <select id="profileSel">
+          <option value="rtp_960_high_vol">96.00% 高波动（14.5% 命中）</option>
+          <option value="rtp_960_high_hit">96.00% 高命中顺滑（22.0% 命中）</option>
+          <option value="rtp_940">94.00% 标准档</option>
+          <option value="rtp_970">97.00% 高回馈档</option>
+          <option value="__INTERP_955__">双锚点插值 95.50%（非受限 B2B）</option>
+          <option value="__CUSTOM__">自定义在线权重</option>
+        </select>
+      </label>
+      <label>初始本金 (B)
+        <select id="bankrollSel">
+          <option value="50">50 B</option>
+          <option value="100" selected>100 B</option>
+          <option value="200">200 B</option>
+          <option value="500">500 B</option>
+        </select>
+      </label>
+      <div class="profile-meta" id="profileMeta">理论 RTP — · 命中率 —</div>
+    </section>
+
+    <nav class="tabs" id="tabNav">
+      <button class="tab-btn active" data-tab="play">1. 单人试玩与资产走势</button>
+      <button class="tab-btn" data-tab="stress">2. 500 人压测与在线调权重</button>
+      <button class="tab-btn" data-tab="replay">3. Seed 精确回放验盘</button>
+    </nav>
+
+    <!-- Tab 1: 单人试玩与资产走势 -->
+    <section class="tab-pane active" id="pane-play">
+      <div class="grid play-grid">
+        <div class="card">
+          <div class="card-title">3×3 实时盘面与试玩控制</div>
+          <div class="spin-status" id="playStatus">就绪 · 点击下方按钮开始感受手感</div>
+          <div class="col-labels"><span>R1 · 金币</span><span>R2 · 收集</span><span>R3 · 金币</span></div>
+          <div class="board" id="playBoard"></div>
+
+          <div class="btn-row">
+            <button id="spin1Btn" class="btn primary">旋转 1 局</button>
+            <button id="spin50Btn" class="btn">连转 50 局</button>
+            <button id="spin200Btn" class="btn">连转 200 局</button>
+            <button id="spinUntilBtn" class="btn">转到破产/进 Feature</button>
+            <button id="stopBtn" class="btn danger" disabled>停止</button>
+            <button id="resetPlayBtn" class="btn">重置</button>
+          </div>
+          <label class="chk-row"><input type="checkbox" id="fastChk" checked /> 极速出结果（连转无等待动画）</label>
+
+          <div class="event-title">近期关键事件（赢分 ≥10× / 进 Feature (Vault) / 破产）— 点击可跳去精确回放</div>
+          <div class="event-list" id="eventList"><div class="muted">暂无关键事件</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">资产走势与关键指标</div>
+          <div class="kpi-grid">
+            <div class="kpi"><span>当前资产 / 盈亏</span><strong id="kpiBal">100.0 B (0.0)</strong></div>
+            <div class="kpi"><span>实测 / 理论 RTP</span><strong id="kpiRtp">— / —</strong></div>
+            <div class="kpi"><span>实测 / 理论命中率</span><strong id="kpiHit">— / —</strong></div>
+            <div class="kpi"><span>进 Feature 次数（平均间隔）</span><strong id="kpiVault">0 次</strong></div>
+            <div class="kpi"><span>当前 / 最大连空</span><strong id="kpiDry">0 / 0 局</strong></div>
+            <div class="kpi"><span>单局最高倍数</span><strong id="kpiMax">0.0×</strong></div>
+          </div>
+
+          <div class="chart-head">
+            <span>资产走势图（<i class="dot-g"></i> 绿点 = 进 Feature (Vault 重转)，<i class="dot-r"></i> 红× = 破产点）</span>
+            <span id="ruinTag" class="muted">已转 0 局</span>
+          </div>
+          <canvas id="balChart" width="600" height="270"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 500 人压测与在线调权重 -->
+    <section class="tab-pane" id="pane-stress">
+      <div class="card mb">
+        <div class="stress-head">
+          <div class="card-title" style="margin:0;">500 人压测：同样的本金能玩多久、能否见到 Feature</div>
+          <div class="stress-actions">
+            <label class="inline-lbl">每人最多转
+              <select id="stressSpinsSel">
+                <option value="200">200 局</option>
+                <option value="300" selected>300 局</option>
+                <option value="500">500 局</option>
+              </select>
+            </label>
+            <button id="runStressBtn" class="btn primary">运行 500 人压测</button>
+            <button id="compareBtn" class="btn green">一键对比：96% 高波动 vs 高命中</button>
+          </div>
+        </div>
+
+        <div class="stress-body">
+          <div class="table-wrap">
+            <table class="data-tbl" id="stressTbl">
+              <thead>
+                <tr>
+                  <th>核心手感指标</th>
+                  <th id="colA">当前档位</th>
+                  <th id="colB" class="hidden">对照档位</th>
+                </tr>
+              </thead>
+              <tbody id="stressTbody">
+                <tr><td colspan="3" class="muted" style="text-align:center;">点击「运行 500 人压测」或「一键对比」查看统计结果</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="fan-wrap">
+            <div class="chart-head"><span>资产走势扇形图（淡线 = 20 位玩家轨迹，粗线 = P50，虚线 = P10 / P90）</span></div>
+            <canvas id="fanChart" width="540" height="250"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stress-head">
+          <div class="card-title" style="margin:0;">在线调整权重（应用后回到试玩或压测查看变化）</div>
+          <div class="stress-actions">
+            <button id="applyWeightBtn" class="btn primary">应用权重到模拟器</button>
+            <button id="resetWeightBtn" class="btn">恢复当前档位默认</button>
+            <button id="copyWeightBtn" class="btn">复制权重 JSON</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-tbl" id="weightTbl">
+            <thead>
+              <tr>
+                <th>箱号</th><th>箱名</th><th>概念</th><th>池内均倍</th><th>整数权重（可改）</th><th>出现概率</th><th>平均几局1次</th><th>RTP贡献</th>
+              </tr>
+            </thead>
+            <tbody id="weightTbody"></tbody>
+            <tfoot id="weightTfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Seed 精确回放验盘 -->
+    <section class="tab-pane" id="pane-replay">
+      <div class="grid replay-grid">
+        <section class="card">
+          <div class="card-title">3×3 盘面还原（初始触发局）</div>
+          <div class="col-labels"><span>R1 · 金币</span><span>R2 · 收集</span><span>R3 · 金币</span></div>
+          <div class="board" id="replayBoard"></div>
+
+          <div class="replay-form">
+            <input id="seedInput" type="text" placeholder="输入或粘贴 64 位无符号 Seed" />
+            <button id="replayBtn" class="btn primary">重播 replay()</button>
+          </div>
+
+          <div class="quick-title">按画面分箱抽检已入池样本 Seed：</div>
+          <div class="quick-bins" id="quickBins"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">精确有理数赔率与三层画面条件</div>
+          <div class="kv-grid">
+            <div class="kv"><span>来源 / 锚点</span><strong id="kvAnchor">—</strong></div>
+            <div class="kv"><span>归属分箱</span><strong id="kvBin">—</strong></div>
+            <div class="kv"><span>精确赔率 (分子/分母)</span><strong id="kvRational">—</strong></div>
+            <div class="kv"><span>赢分 (基础下注 B)</span><strong id="kvWinB">—</strong></div>
+            <div class="kv"><span>Vault 步数</span><strong id="kvSteps">—</strong></div>
+            <div class="kv"><span>收集数 (初→终)</span><strong id="kvK">—</strong></div>
+          </div>
+
+          <div class="cond-title">命中的三层画面条件（步 / 场 / 局）</div>
+          <div class="cond-tags" id="condTags"><span class="muted">等待出牌或重播…</span></div>
+
+          <div class="trace-title">重播明细轨迹</div>
+          <pre id="traceOut">选择任意分箱样本或输入 Seed 即可查看完整逐位还原结果。</pre>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script src="preview_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

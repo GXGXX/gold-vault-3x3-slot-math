@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gold-vault-3x3-b2b-math"
+version = "2.1.0"
+description = "黄金金库 3×3：Coin Collect + Hold & Win 老虎机的数值设计、精确 PAR、结果池发牌与验收报告。"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Slot Math Portfolio" }]
+dependencies = [
+    "numpy>=1.26,<2.1",
+    "scipy>=1.11",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+fast = [
+    "numba>=0.60,<0.61",
+]
+
+[project.scripts]
+gold-vault = "gold_vault.workflow:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
